@@ -1,0 +1,65 @@
+
+=== Étape 1 : référence séquentielle ===
+Temps séquentiel : 1093.9 ms
+Rencontres (référence) : 830
+Positions finales (5 premières particules) :
+  p0 : (72.917790, 67.380425)
+  p1 : (31.093574, 27.645513)
+  p2 : (66.640258, 90.171265)
+  p3 : (37.068817, 27.662629)
+  p4 : (46.351124, 78.818953)
+
+=== Étape 2 : version parallèle simple (threads à chaque pas + join) ===
+T=2  écart=0.0  temps=961.5 ms
+T=4  écart=0.0  temps=990.0 ms
+
+=== Étape 3 : threads persistants + MonitorBarrier (3 exécutions, T=4) ===
+Exécution 1 : écart=0.0  temps=686.9 ms
+Exécution 2 : écart=0.0  temps=702.8 ms
+Exécution 3 : écart=0.0  temps=703.4 ms
+
+=== Étape 4 : bug sans barrière (T=4, 3 exécutions chacune) ===
+-- Sans la barrière 1 (on déplace pendant que d'autres lisent) :
+   écart=1.7576345457977354
+   écart=1.8386555882211937
+   écart=2.1420980438104635
+-- Sans la barrière 2 (on lit pendant que d'autres écrivent) :
+   écart=0.9929773394327697
+   écart=0.8845454691767571
+   écart=0.9482323740676968
+-- Avec les deux barrières (correction) :
+   écart=0.0
+   écart=0.0
+   écart=0.0
+
+=== Étape 5 : barrière ReentrantLock + Condition (3 exécutions, T=4) ===
+Exécution 1 : écart=0.0  temps=686.4 ms
+Exécution 2 : écart=0.0  temps=607.6 ms
+Exécution 3 : écart=0.0  temps=608.0 ms
+
+=== Bonus : barrière avec sémaphores (3 exécutions, T=4) ===
+Exécution 1 : écart=0.0  temps=627.5 ms
+Exécution 2 : écart=0.0  temps=604.7 ms
+Exécution 3 : écart=0.0  temps=598.3 ms
+
+=== Étape 6.1 : compteur++ SANS verrou (attendu 4 000 000) ===
+Exécution 1 : total = 3200634
+Exécution 2 : total = 1956250
+Exécution 3 : total = 1514333
+
+=== Étape 6.2 : Compteur AVEC ReentrantLock (attendu 4 000 000) ===
+Exécution 1 : total = 4000000
+Exécution 2 : total = 4000000
+Exécution 3 : total = 4000000
+
+=== Étape 6.3 : rencontres comptées par les Workers (T=4) ===
+Rencontres (parallèle) : 830   référence : 830   écart positions=0.0
+
+=== Étape 7 : mesures (MonitorBarrier, N=2000, 100 pas, meilleur de 3) ===
+Cœurs disponibles : 2
+Threads | Temps (ms) | Accélération
+   1    |    1086.7  | 1.00
+   2    |     589.6  | 1.84
+   4    |     665.8  | 1.63
+
+Fin du programme : tous les threads sont terminés.
