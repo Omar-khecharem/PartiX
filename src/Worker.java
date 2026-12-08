@@ -1,10 +1,12 @@
-// Étapes 3 à 7 : thread persistant qui fait lui-même les deux phases sur son bloc
+import java.util.function.BiConsumer;
+
 public class Worker extends Thread {
     private final Simulation sim;
     private final int start, end, pas;
     private final Barrier barrier;
-    private final boolean barriere1, barriere2;  // false = barrière retirée (étape 4)
-    private final Compteur rencontres;           // null = pas de comptage (étape 6)
+    private final boolean barriere1, barriere2;
+    private final Compteur rencontres;
+    private volatile BiConsumer<Simulation, Integer> onStep;
 
     public Worker(Simulation sim, int start, int end, int pas, Barrier barrier,
                   boolean barriere1, boolean barriere2, Compteur rencontres) {
@@ -13,21 +15,25 @@ public class Worker extends Thread {
         this.rencontres = rencontres;
     }
 
+    public void setOnStep(BiConsumer<Simulation, Integer> cb) { this.onStep = cb; }
+
     @Override
     public void run() {
         try {
             for (int k = 0; k < pas; k++) {
                 sim.computeAccelerations(start, end);
-                if (barriere1) barrier.await();   // 1 : tout le monde a fini de LIRE
+                if (barriere1) barrier.await();
                 sim.updatePositions(start, end);
-                if (barriere2) barrier.await();   // 2 : tout le monde a fini d'ÉCRIRE
+                if (barriere2) barrier.await();
+
+                BiConsumer<Simulation, Integer> cb = onStep;
+                if (cb != null) cb.accept(sim, k + 1);
             }
             if (rencontres != null) {
-                // Après la dernière barrière, toutes les positions sont finales.
-                int local = 0;                    // comptage local : aucun partage
+                int local = 0;
                 for (int i = start; i < end; i++)
                     if (sim.aUnVoisinProche(i)) local++;
-                rencontres.ajouter(local);        // UN seul accès au verrou par thread
+                rencontres.ajouter(local);
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
