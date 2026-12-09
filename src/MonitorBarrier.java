@@ -1,4 +1,3 @@
-// Étape 3 : barrière réutilisable avec un moniteur (synchronized / wait / notifyAll)
 public class MonitorBarrier implements Barrier {
     private final int parties;   // nombre de threads attendus
     private int count = 0;       // threads arrivés dans ce tour
